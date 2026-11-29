@@ -3,7 +3,28 @@ const crypto = require("crypto");
 const util = require("util");
 const scrypt = util.promisify(crypto.scrypt);
 const prisma = require("../db/prisma");
-const DUMMY_HASH = "a20733bcc58fa971f535b282c090c3b0:e36e245b52fcfb07a92c9e23496649de574d1f846f51a57de15c7ffcfb155197fcbe152073195286c3619631da4d486e39ba25ed87a5fba6db3b2e5bd4aa8dcd";
+const DUMMY_HASH =
+  "a20733bcc58fa971f535b282c090c3b0:e36e245b52fcfb07a92c9e23496649de574d1f846f51a57de15c7ffcfb155197fcbe152073195286c3619631da4d486e39ba25ed87a5fba6db3b2e5bd4aa8dcd";
+
+const { randomUUID } = require("crypto");
+const jwt = require("jsonwebtoken");
+
+const cookieFlags = (req) => {
+  return {
+    httpOnly: true,
+    secure: process.env.NODE_ENV === "production", // only when HTTPS is available
+    sameSite: "Strict",
+  };
+};
+
+const setJwtCookie = (req, res, user) => {
+  // Sign JWT
+  const payload = { id: user.id, csrfToken: randomUUID() };
+  const token = jwt.sign(payload, process.env.JWT_SECRET, { expiresIn: "1h" }); // 1 hour expiration
+  // Set cookie.  Note that the cookie flags have to be different in production and in test.
+  res.cookie("jwt", token, { ...cookieFlags(req), maxAge: 3600000 }); // 1 hour expiration
+  return payload.csrfToken; // this is needed in the body returned by logon() or register()
+};
 
 async function register(req, res, next) {
   if (!req.body) req.body = {};
@@ -63,12 +84,12 @@ async function register(req, res, next) {
       return { user: newUser, welcomeTasks };
     });
 
-    global.user_id = result.user.id;
-
+    const csrfToken = setJwtCookie(req, res, result.user);
     return res.status(201).json({
       user: result.user,
       welcomeTasks: result.welcomeTasks,
       transactionStatus: "success",
+      csrfToken,
     });
   } catch (err) {
     if (err.name === "PrismaClientKnownRequestError" && err.code === "P2002") {
@@ -89,21 +110,22 @@ async function logon(req, res) {
 
   const storedHash = user ? user.hashedPassword : DUMMY_HASH;
 
-  const goodCredentials = await comparePassword(password, storedHash);  // reduce timing difference 
+  const goodCredentials = await comparePassword(password, storedHash); // reduce timing difference
 
   if (!user || !goodCredentials) {
     return res.status(401).json({ error: "Invalid email or password" });
   }
-  global.user_id = user.id;
+  const csrfToken = setJwtCookie(req, res, user);
 
   res.status(200).json({
     name: user.name,
     email: user.email,
+    csrfToken,
   });
 }
 
 function logoff(req, res) {
-  global.user_id = null;
+  res.clearCookie("jwt", cookieFlags(req));
   res.status(200).json({ message: "Logged out successfully" });
 }
 

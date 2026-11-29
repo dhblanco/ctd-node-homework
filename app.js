@@ -1,21 +1,42 @@
-const prisma = require("./db/prisma");
+// External dependencies
 const express = require("express");
+const cookieParser = require("cookie-parser");
+const helmet = require("helmet");
+const { xss } = require("express-xss-sanitizer");
+const rateLimiter = require("express-rate-limit");
+
+// Internal dependencies
+const prisma = require("./db/prisma");
 const timeRoutes = require("./routes/timeRoutes");
 const userRoutes = require("./routes/userRoutes");
 const taskRoutes = require("./routes/taskRoutes");
 const analyticsRoutes = require("./routes/analyticsRoutes");
 const notFound = require("./middleware/not-found");
 const errorHandler = require("./middleware/error-handler");
-const authMiddleware = require("./middleware/auth");
+
 const app = express();
 
-global.user_id = null;
+// Rate limiter middleware
+// Configure proxy before rate limiting
+app.set("trust proxy", 1);
+app.use(
+  rateLimiter({
+    windowMs: 15 * 60 * 1000,
+    max: 100,
+  }),
+);
 
+// General middleware
+app.use(helmet());
 app.use(express.json());
+app.use(cookieParser());
+app.use(xss());
+
+// Routes
 app.use("/api", timeRoutes);
 app.use("/api/users", userRoutes);
-app.use("/api/tasks", authMiddleware, taskRoutes);
-app.use("/api/analytics", authMiddleware, analyticsRoutes);
+app.use("/api/tasks", taskRoutes);
+app.use("/api/analytics", analyticsRoutes);
 
 app.get("/", (req, res) => {
   res.send("Hello, World!");
