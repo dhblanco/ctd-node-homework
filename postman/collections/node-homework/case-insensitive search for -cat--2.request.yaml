@@ -3,6 +3,8 @@ name: case-insensitive search for "cat"
 description: ""
 url: http://localhost:3000/api/tasks?find=cat
 method: GET
+headers:
+  X-CSRF-TOKEN: "{{csrfToken}}"
 queryParams:
   find: cat
 order: 11000

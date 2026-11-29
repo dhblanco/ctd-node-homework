@@ -2,6 +2,8 @@ $kind: http-request
 description: ""
 url: http://localhost:3000/api/tasks/bulk
 method: POST
+headers:
+  X-CSRF-TOKEN: "{{csrfToken}}"
 body:
   type: json
   content: "{\r

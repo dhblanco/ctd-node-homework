@@ -1,5 +1,7 @@
 $kind: http-request
 description: ""
-url: http://localhost:3000/api/tasks/3
+url: http://localhost:3000/api/tasks/7
 method: DELETE
+headers:
+  X-CSRF-TOKEN: "{{csrfToken}}"
 order: 8000

@@ -1,11 +1,11 @@
 const { taskSchema, patchTaskSchema } = require("../validation/taskSchema");
 const prisma = require("../db/prisma");
 
-const whereClause = (query) => {
+const whereClause = (query, userId) => {
   // helper function whereClause prepares instructions
   //  for prisma
   //  about which tasks to retrieve
-  const filters = [{ userId: global.user_id }];
+  const filters = [{ userId }];
 
   if (query.find) {
     filters.push({ title: { contains: query.find, mode: "insensitive" } });
@@ -44,7 +44,7 @@ async function create(req, res) {
     data: {
       title: value.title,
       isCompleted: value.isCompleted,
-      userId: global.user_id,
+      userId: req.user.id,
       priority: value.priority,
     },
     select: {
@@ -88,7 +88,7 @@ async function bulkCreate(req, res, next) {
       title: value.title,
       isCompleted: value.isCompleted || false,
       priority: value.priority || "medium",
-      userId: global.user_id,
+      userId: req.user.id,
     });
   }
 
@@ -128,7 +128,7 @@ async function index(req, res) {
 
   const skip = (page - 1) * limit;
 
-  const where = whereClause(req.query);
+  const where = whereClause(req.query, req.user.id);
 
   const tasks = await prisma.task.findMany({
     where,
@@ -186,7 +186,7 @@ async function show(req, res) {
   const foundTask = await prisma.task.findUnique({
     where: {
       id: taskId,
-      userId: global.user_id,
+      userId: req.user.id,
     },
     select: {
       id: true,
@@ -245,7 +245,7 @@ async function update(req, res, next) {
       data: value,
       where: {
         id: taskId,
-        userId: global.user_id,
+        userId: req.user.id,
       },
       select: { id: true, title: true, isCompleted: true, priority: true },
     });
@@ -273,7 +273,7 @@ async function deleteTask(req, res, next) {
     const deletedTask = await prisma.task.delete({
       where: {
         id: taskId,
-        userId: global.user_id,
+        userId: req.user.id,
       },
       select: {
         id: true,

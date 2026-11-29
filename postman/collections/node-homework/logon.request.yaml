@@ -11,4 +11,10 @@ body:
     \    \"password\":\"isthisastrongtestPassword123?\"\r
 
     }"
+scripts:
+  - type: afterResponse
+    code: "const jsonData = pm.response.json();\r
+
+      pm.environment.set(\"csrfToken\", jsonData.csrfToken);"
+    language: text/javascript
 order: 1000

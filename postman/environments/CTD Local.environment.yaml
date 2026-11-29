@@ -1,0 +1,4 @@
+name: CTD Local
+values:
+  - key: csrfToken
+    value: ''

@@ -7,9 +7,15 @@ body:
 
     \    \"name\": \"Another Cat\",\r
 
-    \    \"email\": \"another1@meow.com\",\r
+    \    \"email\": \"anotha1@meow.com\",\r
 
     \"password\": \"isthisastrongtestPassword123?\" \r
 
     }"
+scripts:
+  - type: afterResponse
+    code: "const jsonData = pm.response.json();\r
+
+      pm.environment.set(\"csrfToken\", jsonData.csrfToken);"
+    language: text/javascript
 order: 2000
