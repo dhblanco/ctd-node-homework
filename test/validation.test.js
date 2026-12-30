@@ -74,7 +74,10 @@ describe("user object validation tests", () => {
       },
       { abortEarly: false },
     );
+      expect(tooShort.error).toBeDefined();
+  });
 
+  it("6. requires a valid name (between 3 and 30 characters)", () => {
     const tooLong = userSchema.validate(
       {
         name: "B".repeat(31),
@@ -83,7 +86,6 @@ describe("user object validation tests", () => {
       },
       { abortEarly: false },
     );
-    expect(tooShort.error).toBeDefined();
     expect(tooLong.error).toBeDefined();
   });
 
