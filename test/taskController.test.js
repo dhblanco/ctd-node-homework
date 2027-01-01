@@ -81,12 +81,10 @@ describe("testing task creation", () => {
     });
     req.user = { id: user1.id };
     saveRes = httpMocks.createResponse({ eventEmitter: EventEmitter });
-    try {
-      await waitForRouteHandlerCompletion(create, req, saveRes);
-    } catch (e) {
-      expect(e.name).toBe(201);
+    await waitForRouteHandlerCompletion(create, req, saveRes);
+    expect(saveRes.statusCode).toBe(201);
     }
-  });
+  );
 
   it("17. the object returned from the create() call has the expected title", async () => {
     saveData = saveRes._getJSONData();
